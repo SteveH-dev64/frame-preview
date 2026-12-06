@@ -1,0 +1,14 @@
+---
+description: Frame Preview constraints
+alwaysApply: true
+---
+
+# Frame Preview
+
+- Plain HTML, CSS and vanilla JavaScript (ES modules). No frameworks, no build step, and no npm install to run.
+- Everything runs in the browser on a canvas. No server code, uploads, analytics, or runtime CDNs.
+- Photos stay on the device. localStorage may store settings and named looks, never images.
+- iPad Safari first, Mac second. Touch targets at least 44pt. Not aimed at phones.
+- Frames are drawn by the app. Do not add frame photographs or licensed artwork.
+- The app lives in this folder, beside the design notes.
+- On this Mac the local server is port 8820, bound to 127.0.0.1. Do not switch it to 8000.
