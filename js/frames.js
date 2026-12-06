@@ -14,7 +14,123 @@ export function getFrame(id) {
   return FRAMES.find((frame) => frame.id === id) || FRAMES[0];
 }
 
+/**
+ * Draw a frame. A hex colour tints the moulding and keeps its light and shade.
+ * An empty colour uses the finish’s own colours.
+ */
+export function drawFrame(ctx, outer, widthPx, frame, finish, color) {
+  const hex = typeof color === "string" && /^#[0-9a-fA-F]{6}$/.test(color) ? color : "";
+  if (!hex) {
+    frame.draw(ctx, outer, widthPx, finish);
+    return;
+  }
+  const hsl = hexToHsl(hex);
+  tint = { h: hsl.h, s: hsl.s, l: hsl.l, faceL: null };
+  try {
+    frame.draw(ctx, outer, widthPx, finish);
+  } finally {
+    tint = null;
+  }
+}
+
+let tint = null;
+
+function noteFace(hex) {
+  if (!tint || typeof hex !== "string") return;
+  tint.faceL = hexToHsl(hex).l;
+}
+
+function widestStop(stops) {
+  let best = stops[0][1];
+  let bestSpan = -1;
+  for (let i = 0; i < stops.length; i++) {
+    const end = i + 1 < stops.length ? stops[i + 1][0] : stops[i][0];
+    const span = end - stops[i][0];
+    if (span > bestSpan) {
+      bestSpan = span;
+      best = stops[i][1];
+    }
+  }
+  return best;
+}
+
+function widestBand(bands) {
+  let best = bands[0].color;
+  let bestSpan = -1;
+  for (const band of bands) {
+    const span = band.to - band.from;
+    if (span > bestSpan) {
+      bestSpan = span;
+      best = band.color;
+    }
+  }
+  return best;
+}
+
+function remapHex(hex) {
+  if (!tint || tint.faceL == null) return hex;
+  const src = hexToHsl(hex);
+  const l = Math.min(0.98, Math.max(0.02, tint.l + (src.l - tint.faceL)));
+  return hslToHex(tint.h, tint.s, l);
+}
+
+function tintedRgba(hex, alpha, fallback) {
+  if (!tint || tint.faceL == null) return fallback;
+  const rgb = hexToRgb(remapHex(hex));
+  return `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha})`;
+}
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function hexToHsl(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d < 1e-6) return { h: 0, s: 0, l };
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+  else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+  else h = ((rn - gn) / d + 4) / 6;
+  return { h, s, l };
+}
+
+function hslToHex(h, s, l) {
+  const hue = (p, q, t) => {
+    let x = t;
+    if (x < 0) x += 1;
+    if (x > 1) x -= 1;
+    if (x < 1 / 6) return p + (q - p) * 6 * x;
+    if (x < 1 / 2) return q;
+    if (x < 2 / 3) return p + (q - p) * (2 / 3 - x) * 6;
+    return p;
+  };
+  let r;
+  let g;
+  let b;
+  if (s < 1e-6) {
+    r = g = b = l;
+  } else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue(p, q, h + 1 / 3);
+    g = hue(p, q, h);
+    b = hue(p, q, h - 1 / 3);
+  }
+  const byte = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+  return `#${byte(r).toString(16).padStart(2, "0")}${byte(g).toString(16).padStart(2, "0")}${byte(b).toString(16).padStart(2, "0")}`;
+}
+
 function tone(hex, light) {
+  hex = remapHex(hex);
   const n = parseInt(hex.slice(1), 16);
   let r = (n >> 16) & 255;
   let g = (n >> 8) & 255;
@@ -131,6 +247,7 @@ function eachSide(ctx, outer, thickness, painter) {
 }
 
 function paintProfile(ctx, outer, widthPx, stops, overlay) {
+  noteFace(widestStop(stops));
   const mid = stops[Math.min(stops.length - 1, Math.floor(stops.length / 2))][1];
   underfill(ctx, outer, widthPx, tone(mid, 0.95));
   eachSide(ctx, outer, widthPx, (side, length, depth, light, name) => {
@@ -143,6 +260,7 @@ function paintProfile(ctx, outer, widthPx, stops, overlay) {
 }
 
 function paintBands(ctx, outer, widthPx, bands, overlay) {
+  noteFace(widestBand(bands));
   underfill(ctx, outer, widthPx, tone(bands[0].color, 0.9));
   eachSide(ctx, outer, widthPx, (side, length, depth, light, name) => {
     for (const band of bands) {
@@ -207,12 +325,14 @@ function reeds(ctx, length, depth, light) {
   ctx.lineWidth = Math.max(1, depth * 0.04);
   for (let i = 0; i < count; i++) {
     const y = (depth * (i + 0.5)) / count;
-    ctx.strokeStyle = `rgba(70,45,15,${0.28 + (light < 1 ? 0.12 : 0)})`;
+    const darkAlpha = 0.28 + (light < 1 ? 0.12 : 0);
+    const lightAlpha = 0.28 * Math.min(light, 1.15);
+    ctx.strokeStyle = tintedRgba("#462D0F", darkAlpha, `rgba(70,45,15,${darkAlpha})`);
     ctx.beginPath();
     ctx.moveTo(0, y + 0.7);
     ctx.lineTo(length, y + 0.7);
     ctx.stroke();
-    ctx.strokeStyle = `rgba(255,244,214,${0.28 * Math.min(light, 1.15)})`;
+    ctx.strokeStyle = tintedRgba("#FFF4D6", lightAlpha, `rgba(255,244,214,${lightAlpha})`);
     ctx.beginPath();
     ctx.moveTo(0, y - 0.8);
     ctx.lineTo(length, y - 0.8);
@@ -252,7 +372,9 @@ function punch(ctx, length, depth, name) {
   const size = Math.max(1, step * 0.22);
   for (let y = y0; y < y1; y += step) {
     for (let x = depth; x < length - depth; x += step) {
-      ctx.fillStyle = rand() > 0.45 ? "rgba(90,55,18,0.38)" : "rgba(255,236,200,0.5)";
+      ctx.fillStyle = rand() > 0.45
+        ? tintedRgba("#5A3712", 0.38, "rgba(90,55,18,0.38)")
+        : tintedRgba("#FFECC8", 0.5, "rgba(255,236,200,0.5)");
       ctx.fillRect(x + (rand() - 0.5) * step * 0.35, y + (rand() - 0.5) * step * 0.35, size, size);
     }
   }

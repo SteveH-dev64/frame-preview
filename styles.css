@@ -344,6 +344,10 @@ input[type="range"] {
   color: var(--muted);
 }
 
+.custom-colour.is-on input[type="color"] {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ink);
+}
+
 input[type="color"] {
   width: 44px;
   height: 44px;

@@ -43,6 +43,9 @@ const finishes = document.getElementById("finishes");
 const frameWidthWrap = document.getElementById("frame-width-wrap");
 const frameW = document.getElementById("frame-w");
 const frameWNum = document.getElementById("frame-w-num");
+const frameColourWrap = document.getElementById("frame-colour-wrap");
+const finishLabel = document.getElementById("finish-label");
+const frameCustom = document.getElementById("frame-custom");
 const wallCustom = document.getElementById("wall-custom");
 const pinBtn = document.getElementById("pin");
 const compareBtn = document.getElementById("compare");
@@ -141,6 +144,11 @@ wallCustom.addEventListener("input", () => {
   markSwatches();
   changed();
 });
+frameCustom.addEventListener("input", () => {
+  state.settings.frame.color = normalizeHex(frameCustom.value);
+  markSwatches();
+  changed();
+});
 
 document.getElementById("panel").addEventListener("click", onPanelClick);
 
@@ -182,7 +190,7 @@ function defaultSettings() {
       innerColor: "#FFFFFF",
       revealCm: 0.5,
     },
-    frame: { styleId: "thin-black", widthCm: 1.2, finish: "black" },
+    frame: { styleId: "thin-black", widthCm: 1.2, finish: "black", color: "" },
     wall: { color: "#F4F2EE" },
     exportEdge: "1600",
   };
@@ -217,6 +225,7 @@ function mergeSettings(saved) {
   settings.mount.color = normalizeHex(settings.mount.color);
   settings.mount.innerColor = normalizeHex(settings.mount.innerColor);
   settings.wall.color = normalizeHex(settings.wall.color);
+  settings.frame.color = settings.frame.color ? normalizeHex(settings.frame.color) : "";
   settings.mount.enabled = !!settings.mount.enabled;
   settings.mount.double = !!settings.mount.double;
   return settings;
@@ -517,6 +526,14 @@ function onPanelClick(event) {
     wallCustom.value = state.settings.wall.color;
     markSwatches();
     changed();
+    return;
+  }
+  const frameColour = event.target.closest("[data-frame-colour]");
+  if (frameColour) {
+    state.settings.frame.color = normalizeHex(frameColour.dataset.frameColour);
+    frameCustom.value = state.settings.frame.color;
+    markSwatches();
+    changed();
   }
 }
 
@@ -537,7 +554,10 @@ function writeForm() {
   mountCustom.value = settings.mount.color;
   innerCustom.value = settings.mount.innerColor;
   wallCustom.value = settings.wall.color;
+  if (settings.frame.color) frameCustom.value = settings.frame.color;
   const frameless = !!frame.frameless;
+  frameColourWrap.hidden = frameless;
+  finishLabel.hidden = frameless;
   frameW.disabled = frameless;
   frameWNum.disabled = frameless;
   frameWidthWrap.classList.toggle("is-off", frameless);
@@ -568,6 +588,10 @@ function markSwatches() {
   markGroup("[data-mount]", "data-mount", state.settings.mount.color);
   markGroup("[data-inner]", "data-inner", state.settings.mount.innerColor);
   markGroup("[data-wall]", "data-wall", state.settings.wall.color);
+  markGroup("[data-frame-colour]", "data-frame-colour", state.settings.frame.color);
+  const swatchOn = !!document.querySelector('[data-frame-colour][aria-pressed="true"]');
+  frameCustom.closest(".custom-colour").classList.toggle("is-on", !!state.settings.frame.color && !swatchOn);
+  markFinishChips();
 }
 
 function markGroup(selector, attr, color) {
@@ -675,28 +699,30 @@ function buildFinishes(frame) {
     finishes.append(note);
     return;
   }
-  if (frame.finishes.length === 1) {
-    const note = document.createElement("p");
-    note.className = "help";
-    note.textContent = `Finish: ${frame.finishes[0].name}`;
-    finishes.append(note);
-    return;
-  }
   for (const finish of frame.finishes) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "chip";
+    button.dataset.finish = finish.id;
     button.textContent = finish.name;
-    const on = finish.id === state.settings.frame.finish;
-    button.setAttribute("aria-pressed", on ? "true" : "false");
-    if (on) button.classList.add("selected");
     button.addEventListener("click", () => {
       state.settings.frame.finish = finish.id;
-      buildFinishes(frame);
+      state.settings.frame.color = "";
+      markSwatches();
       changed();
     });
     finishes.append(button);
   }
+  markFinishChips();
+}
+
+function markFinishChips() {
+  const colourOn = !!state.settings.frame.color;
+  finishes.querySelectorAll("[data-finish]").forEach((button) => {
+    const on = !colourOn && button.dataset.finish === state.settings.frame.finish;
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+    button.classList.toggle("selected", on);
+  });
 }
 
 function drawThumb(canvas, frame) {

@@ -1,4 +1,4 @@
-const CACHE = "frame-preview-v1";
+const CACHE = "frame-preview-v2";
 const ASSETS = [
   "./",
   "./index.html",

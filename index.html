@@ -158,6 +158,26 @@
             <h2>Frame</h2>
             <div id="frame-list" class="frame-list"></div>
             <p class="era" id="frame-era"></p>
+            <div id="frame-colour-wrap">
+              <p class="group-label">Colour</p>
+              <div class="swatches">
+                <button type="button" class="swatch" data-frame-colour="#1A1A1A" style="background:#1A1A1A" aria-label="Black"></button>
+                <button type="button" class="swatch" data-frame-colour="#F7F4EF" style="background:#F7F4EF" aria-label="White"></button>
+                <button type="button" class="swatch" data-frame-colour="#C4A36E" style="background:#C4A36E" aria-label="Oak"></button>
+                <button type="button" class="swatch" data-frame-colour="#6B4630" style="background:#6B4630" aria-label="Walnut"></button>
+                <button type="button" class="swatch" data-frame-colour="#C4A15A" style="background:#C4A15A" aria-label="Gold"></button>
+                <button type="button" class="swatch" data-frame-colour="#C5C8CC" style="background:#C5C8CC" aria-label="Silver"></button>
+                <button type="button" class="swatch" data-frame-colour="#C5CBBE" style="background:#C5CBBE" aria-label="Sage"></button>
+                <button type="button" class="swatch" data-frame-colour="#1E2A44" style="background:#1E2A44" aria-label="Navy"></button>
+                <button type="button" class="swatch" data-frame-colour="#3A3937" style="background:#3A3937" aria-label="Charcoal"></button>
+                <button type="button" class="swatch" data-frame-colour="#C4785A" style="background:#C4785A" aria-label="Terracotta"></button>
+              </div>
+              <label class="custom-colour">Custom
+                <input id="frame-custom" type="color" value="#1a1a1a" aria-label="Frame colour">
+              </label>
+              <p class="help">Any colour, as on the wall. A finish below uses this style’s own colours.</p>
+            </div>
+            <p class="group-label" id="finish-label">Finish</p>
             <div id="finishes" class="chips"></div>
             <div id="frame-width-wrap">
               <label class="field">Frame width (cm)

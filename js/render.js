@@ -1,5 +1,5 @@
 import { layoutPieces } from "./geometry.js";
-import { getFrame } from "./frames.js";
+import { drawFrame, getFrame } from "./frames.js";
 
 /** On-screen preview. A is the pinned look on the left; B is the live one on the right. */
 export function drawPreview(ctx, width, height, model) {
@@ -52,7 +52,7 @@ export function drawScene(ctx, view, image, settings, label) {
 
   dropShadow(ctx, outer, settings.wall.color);
   if (framePx > 0.4 && !frame.frameless) {
-    frame.draw(ctx, outer, framePx, settings.frame.finish);
+    drawFrame(ctx, outer, framePx, frame, settings.frame.finish, settings.frame.color);
   }
   if (gapPx > 0.4) {
     const shade = frame.gapShade == null ? 0.55 : frame.gapShade;
